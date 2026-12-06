@@ -1,0 +1,10 @@
+# Versions tested together on 2026-10-30
+mss==10.2.0
+rapidocr==3.10.0
+onnxruntime==1.29.0
+opencv-python-headless==5.0.0.93
+numpy
+PySide6==6.12.0
+rapidfuzz==3.14.6
+pytest
+# installed by setup.bat with --no-deps (Windows only): windows-capture==2.0.1

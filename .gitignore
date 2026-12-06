@@ -1,0 +1,15 @@
+# local data: settings, chat log database, debug screenshots, web profile
+data/
+*.sqlite3*
+# builds and environments
+.venv/
+build/
+dist/
+*.log
+*.tgz
+*.mcpb
+__pycache__/
+*.pyc
+.pytest_cache/
+# fetched at runtime from MeowDB (used with permission, not redistributed here)
+assets/gamedata/drops_meowdb.json

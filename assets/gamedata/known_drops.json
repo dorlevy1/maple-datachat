@@ -1,0 +1,10 @@
+{
+  "_about": "Hand-checked quest-item sources the wiki drop tables don't have yet. Each entry was looked up by hand on the page in 'source'.",
+  "items": {
+    "Dragon Skin": {
+      "monsters": ["Copper Drake", "Drake", "Red Drake"],
+      "source": "https://meowdb.com/msclassic/item-db/397",
+      "checked": "2026-11-01"
+    }
+  }
+}
