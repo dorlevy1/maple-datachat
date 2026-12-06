@@ -1,5 +1,5 @@
 # local data: settings, chat log database, debug screenshots, web profile
-data/
+/data/
 *.sqlite3*
 # builds and environments
 .venv/
