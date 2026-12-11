@@ -403,17 +403,42 @@ class QuestsTab(QWidget):
         it lists. Clicking a quest there pins its exact step and progress."""
         if not (self.gd and self.gd.ok and data):
             return
-        from ..questread import resolve
-        ids, pinned, qid, progress = resolve(self.gd, data, self.cfg.quest_pinned or {})
+        from ..questread import read_helper, resolve
         changed = False
-        if ids and ids != self.cfg.quests:
-            self.cfg.quests = ids
+        pinned = dict(self.cfg.quest_pinned or {})
+        prog_all = dict(self.cfg.quest_progress or {})
+        quests = list(self.cfg.quests)
+        gq = self.gd.quests
+
+        def put(ids: list[int]) -> None:
+            """New quests in, and a chain's next step replaces its old one."""
+            for q in ids:
+                ch = gq[q].get("chain")
+                if ch:
+                    quests[:] = [x for x in quests if x == q or gq.get(x, {}).get("chain") != ch]
+                if q not in quests:
+                    quests.append(q)
+
+        if data.get("list"):
+            ids, pinned, qid, progress = resolve(self.gd, data, pinned)
+            put(ids)
+            # the whole list fits in the window (not scrolled): what isn't there is done or dropped
+            if ids and len(data["list"]) < 14:
+                quests[:] = [q for q in quests if q in ids]
+            if qid and progress:
+                prog_all[str(qid)] = progress
+        for qid, progress in read_helper(self.gd, data.get("helper") or [], pinned):
+            put([qid])
+            if progress:
+                prog_all[str(qid)] = progress
+        if quests != self.cfg.quests:
+            self.cfg.quests = quests
             changed = True
         if pinned != (self.cfg.quest_pinned or {}):
             self.cfg.quest_pinned = pinned
             changed = True
-        if qid and progress and (self.cfg.quest_progress or {}).get(str(qid)) != progress:
-            self.cfg.quest_progress = {**(self.cfg.quest_progress or {}), str(qid): progress}
+        if prog_all != (self.cfg.quest_progress or {}):
+            self.cfg.quest_progress = prog_all
             changed = True
         if changed:
             self.cfg.save()

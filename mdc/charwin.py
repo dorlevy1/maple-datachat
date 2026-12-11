@@ -19,6 +19,11 @@ _STAT_BOX = (-10, -6, 530, 380)        # main panel + the DETAIL panel beside it
 _SKILL_BOX = (-10, -6, 285, 520)
 _QUEST_LIST = (-110, 36, 278, 470)     # from the active 'In Progress' tab
 _QUEST_DETAIL = (240, -2, 410, 530)
+_HELPER_BOX = (-2, 16, 312, 300)       # the Quest Helper list, from its title ('Quest Helper (2/5)')
+# The Quest window is found by its 'QUEST' title (the 'In Progress' tab looks
+# different when it's selected); the boxes above are from the tab, which sits
+# this far from the title.
+_TITLE_TO_TAB = (108, 27)
 _THRESH = 0.85
 
 
@@ -124,8 +129,10 @@ class WindowReader:
     def __init__(self) -> None:
         self.quests: dict | None = None      # raw lines of the Quest window after read()
         self.tpl: dict[str, np.ndarray] = {}
-        for name in ("stat", "skill", "quest"):
-            p = assets_dir() / "ui" / f"{name}_title.png"
+        self.helper: list[str] | None = None   # Quest Helper lines after read()
+        for name, file in (("stat", "stat_title"), ("skill", "skill_title"), ("quest", "quest_title"),
+                           ("quest_win", "quest_window_title"), ("helper", "quest_helper_title")):
+            p = assets_dir() / "ui" / f"{file}.png"
             img = cv2.imread(str(p), cv2.IMREAD_GRAYSCALE) if p.exists() else None
             if img is not None:
                 self.tpl[name] = img
@@ -141,6 +148,9 @@ class WindowReader:
             _, mx, _, loc = cv2.minMaxLoc(r)
             if mx >= _THRESH:
                 found[name] = loc
+        if "quest_win" in found:                 # the title is the reliable one: tab = title + offset
+            t = found.pop("quest_win")
+            found["quest"] = (t[0] + _TITLE_TO_TAB[0], t[1] + _TITLE_TO_TAB[1])
         return found
 
     def _crop(self, frame: np.ndarray, at: tuple[int, int], box) -> np.ndarray:
@@ -172,6 +182,13 @@ class WindowReader:
                 skills = parse_skills([l.text for l in ocr.read_lines(img, upscale=1.5)]) or None
         else:
             self._digest.pop("skill", None)
+        self.helper = None
+        if "helper" in found:
+            img = self._crop(frame, found["helper"], _HELPER_BOX)
+            if self._changed("helper", img):
+                self.helper = [l.text for l in ocr.read_lines(img, upscale=1.5)]
+        else:
+            self._digest.pop("helper", None)
         self.quests = None
         if "quest" in found:
             lst = self._crop(frame, found["quest"], _QUEST_LIST)

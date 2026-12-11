@@ -36,3 +36,19 @@ def test_item_options_from_quest_text():
     names = {o["map_name"] for o in gd.item_options(gd.items[4031118], gd.quests[10213])}
     assert "Tree Dungeon, Forest Up North VI" in names and "Tree Dungeon, Forest Up North VII" in names
     assert "Henesys" not in names
+
+
+def test_quest_window_found_by_title_and_helper_read():
+    import pathlib
+
+    import cv2
+    from mdc.charwin import WindowReader
+    f = cv2.imread(str(pathlib.Path(__file__).parent / "data" / "quest_window_v2.png"))
+    found = WindowReader().find(f)
+    assert "quest" in found and "helper" in found      # selected 'In Progress' tab, plus the Quest Helper
+
+
+def test_helper_lines_give_progress():
+    from mdc.questread import _HELPER_PROGRESS
+    m = _HELPER_PROGRESS.match("10 /10 Pet Food")
+    assert m and m.group(3) == "Pet Food"

@@ -369,9 +369,15 @@ class Worker(QThread):
                                 out.append({"kind": "system", "text": tr("Read your skills: {v}", v=", ".join(
                                     f"{k} {v}" for k, v in new_sk.items()))})
                             self.skills = {**self.skills, **sk}
+                        qw: dict = {}
                         if self.winreader.quests:
-                            self.questwin = {**self.winreader.quests, "n": self.questwin.get("n", 0) + 1}
+                            qw.update(self.winreader.quests)
                             out.append({"kind": "system", "text": tr("Read your quests from the Quest window")})
+                        if self.winreader.helper:
+                            # the Quest Helper stays on screen: progress updates as you play
+                            qw["helper"] = self.winreader.helper
+                        if qw:
+                            self.questwin = {**qw, "n": self.questwin.get("n", 0) + 1}
 
                 if now >= self._next_level and ("level" in R or "expbar" in R):
                     self._next_level = now + 8
