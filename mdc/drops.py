@@ -22,7 +22,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .config import assets_dir
+from .config import app_dir, assets_dir
 from .gamedata import GameData, cache_dir
 
 CREDIT = ("Drop rates: Classic Maple Wiki contributors (classicmaple.wiki), CC BY-NC-SA 4.0 · "
@@ -95,6 +95,8 @@ def parse_osmlib(html: str) -> list[dict]:
     [{name, rate}] with rate per kill (0.0001 = 0.01%)."""
     import html as _html
     import re
+    # the page may carry the table inside an escaped script payload
+    html = html.replace('\\"', '"').replace("\\u003c", "<").replace("\\u003e", ">").replace("\\u0026", "&")
     i = html.find("OSMLib rate")
     if i < 0:
         return []
@@ -118,7 +120,9 @@ def update_meowdb(mob_ids, max_age_h: float = 7 * 24, pause: float = 1.0) -> boo
     dest = cache_dir() / "drops_meowdb.json"
     if dest.exists() and time.time() - dest.stat().st_mtime < max_age_h * 3600:
         try:
-            if json.loads(dest.read_text(encoding="utf-8")).get("format", 1) >= MEOW_FORMAT:
+            old = json.loads(dest.read_text(encoding="utf-8"))
+            if old.get("format", 1) >= MEOW_FORMAT and (old.get("rates") or
+                                                         time.time() - dest.stat().st_mtime < 24 * 3600):
                 return False
         except Exception:
             pass
@@ -147,7 +151,12 @@ def update_meowdb(mob_ids, max_age_h: float = 7 * 24, pause: float = 1.0) -> boo
             req = urllib.request.Request(MEOWDB_PAGE.format(mid), headers={"User-Agent": MEOWDB_UA})
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
-                    ref = parse_osmlib(r.read().decode("utf-8", "replace"))
+                    page = r.read().decode("utf-8", "replace")
+                ref = parse_osmlib(page)
+                if not ref and not rates and "OSMLib" in page:   # keep one page to see why it didn't parse
+                    sample = app_dir() / "debug" / "meowdb_sample.html"
+                    sample.parent.mkdir(parents=True, exist_ok=True)
+                    sample.write_text(page, encoding="utf-8")
                 if ref:
                     rates[str(mid)] = ref
             except urllib.error.HTTPError as e:
